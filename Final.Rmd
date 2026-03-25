@@ -1,0 +1,598 @@
+---
+title: ""
+author: ""
+output: 
+  revealjs::revealjs_presentation:
+    theme: solarized
+    highlight: pygments
+    center: true
+    transition: slide
+    background_transition: fade
+    self_contained: false
+    reveal_options:
+      controls: true
+      progress: true
+---
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+httr::set_config(httr::config(http_version = 1.1))
+library(ggplot2)
+library(plotly)
+library(sf)
+library(rnaturalearth)
+library(dplyr)
+library(readr)
+library(countrycode)
+library(htmltools)
+library(tidyr)
+```
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+setwd("~/Documents/Master of Data Science/Semester_2/Data Visualization/Final Assessment/Assignment 3/Climate")
+
+title_page <- div(
+  style = "display: flex; width: 100%; height: 100vh; font-family: Arial, sans-serif;",
+
+  div(
+    style = "flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 40px 20px 20px 20px;",
+    img(
+      src = "Title.jpg",  # Replace with your actual image
+      alt = "Climate Image",
+      style = "width: 100%; max-width: 400px; height: auto; object-fit: contain;"
+    )
+  ),
+
+  div(
+    style = "flex: 1; padding: 40px 60px 20px 40px; display: flex; flex-direction: column; justify-content: flex-start;",
+
+    h1("THE GLOBAL CLIMATE INJUSTICE",
+       style = "font-size: 4.5rem; font-weight: bold; color: #004d40; margin-bottom: 40px; line-height: 1.1;"
+    ),
+
+    p("Who causes climate changes? ...and who suffers?",
+      style = "font-size: 2.0rem; font-weight: 500; color: #0288d1; margin-bottom: 50px;"
+    ),
+
+    p("By Deeksha Harish Kottary",
+      style = "font-size: 1.6rem; font-weight: bold; color: #0d47a1; margin-bottom: 8px;"
+    )
+  )
+)
+
+browsable(title_page)
+
+```
+
+---
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+slide_content <- div(
+  style = "padding: 40px 60px 60px 60px; font-family: Arial, sans-serif; text-align: center;",
+
+  h1("A Global Imbalance",
+     style = "font-weight: bold; color: #004d40; font-size: 3rem; margin-bottom: 30px; margin-top: 10px;"
+  ),
+
+  div(
+    style = "display: inline-block; border: 3px solid black; background-color: #fdf6e3; padding: 25px 35px; font-size: 1.3rem; font-weight: 500; margin-bottom: 60px; max-width: 900px; line-height: 1.6;",
+    HTML("The top 10 CO₂ emitters produce almost 70% of global emissions,<br>yet the lowest CO₂ emitters affected by the effects of climate change.")
+  ),
+
+  div(
+    style = "display: flex; justify-content: center; gap: 50px;",
+    
+    img(src = "Slide2_1.jpg", alt = "UNDP Article", style = "width: 300px; border: 2px solid #004d40; box-shadow: 0 4px 12px rgba(0,0,0,0.1);"),
+    img(src = "Slide2_2.jpg", alt = "Oxfam Article", style = "width: 300px; border: 2px solid #004d40; box-shadow: 0 4px 12px rgba(0,0,0,0.1);"),
+    img(src = "Slide2_3.jpg", alt = "Greenpeace Article", style = "width: 300px; border: 2px solid #004d40; box-shadow: 0 4px 12px rgba(0,0,0,0.1);")
+  ),
+  
+  div(
+    HTML("<small>Sources: Global Carbon Atlas (2023)</small>"),
+    style = "font-size: 1.5rem; color: gray; margin-top: 50px;"
+  )
+)
+
+browsable(slide_content)
+
+
+```
+
+
+---
+
+```{r map-co2, echo=FALSE, message=FALSE, warning=FALSE}
+
+climate_df <- read_csv("climate_injustice_cleaned.csv")
+
+map_df <- climate_df %>%
+  filter(year == 2020) %>%
+  mutate(iso_a3 = countrycode(country, "country.name", "iso3c")) %>%
+  filter(!is.na(iso_a3))
+
+world <- rnaturalearth::ne_countries(scale = "medium", returnclass = "sf")
+map_joined <- left_join(world, map_df, by = c("iso_a3"))
+
+p_map <- ggplot(map_joined) +
+  geom_sf(aes(fill = co2, text = paste0(
+    "Country: ", name,
+    "<br>CO₂ emissions: ", round(co2, 2), " t"
+  )), color = "white", size = 0.1) +
+  scale_fill_viridis_c(name = "CO₂(t)", na.value = "gray90") +
+  labs(
+    title = "Global CO₂ Emissions in 2020",
+    subtitle = NULL,
+    caption = NULL
+  ) +
+  coord_sf(expand = FALSE) +
+  theme_minimal(base_size = 10) +
+  theme(
+    plot.title = element_text(face = "bold", size = 16, hjust = 0.5),
+    plot.margin = margin(10, 10, 10, 10),
+    legend.position = "right"
+  )
+
+h1("CO2 Emissions Across Countries",
+     style = "color: #004d40; font-size: 3rem; font-weight: bold; margin-bottom: 40px;"
+  )
+ggplotly(p_map, tooltip = "text") %>%
+  layout(
+    title = list(
+      text = "<b style='color:darkred'>Global CO₂ Emissions in 2020</b><br><sub>Hover over countries to see CO₂ emissions for each country. Select area to zoom in!</sub>",
+      font = list(size = 22)
+    ),
+    margin = list(l = 20, r = 20, t = 120, b = 80),  
+    autosize = FALSE,
+    height = 600, 
+    annotations = list(
+      list(
+        text = "Source: CO2 and Greenhouse Gas Emissions. Our World in Data.",
+        x = 0,
+        y = -0.12,
+        xref = "paper",
+        yref = "paper",
+        showarrow = FALSE,
+        xanchor = "left",
+        yanchor = "bottom",
+        font = list(size = 10, color = "gray40")
+      ) 
+    ) 
+  ) %>%
+   config(displayModeBar = FALSE, responsive = FALSE)
+```
+
+---
+
+```{r top10, echo=FALSE, message=FALSE, warning=FALSE}
+df_2020 <- climate_df %>% filter(year == 2020)
+
+top_emitters <- df_2020 %>%
+  arrange(desc(co2)) %>%
+  slice(1:10) %>%
+  mutate(share = co2 / sum(co2) * 100,
+         label = paste0(country, "<br>", round(share, 1), "%"))
+
+top_emitters <- df_2020 %>%
+  arrange(desc(co2)) %>%
+  slice(1:10) %>%
+  mutate(
+    country = factor(country, levels = rev(country)),  # preserve order
+    share = co2 / sum(co2) * 100,
+    highlight = ifelse(country %in% c("China", "United States"), "Top 2 Emmiters", "Others")
+  )
+
+p_bar <- ggplot(top_emitters, aes(x = co2, y = country, fill = highlight,
+                                  text = paste0("Country: ", country,
+                                                "<br>CO₂: ", round(co2, 1), " Mt",
+                                                "<br>Share: ", round(share, 1), "%"))) +
+  geom_col() +
+  scale_fill_manual(values = c("Top 2 Emmiters" = "#E69F00", "Others" = "#999999")) +
+  labs(
+    title = "Top 10 CO₂ Emitters in 2020",
+    subtitle = "",
+    x = "CO₂ Emissions (Million Tonnes)",
+    y = NULL,
+    fill = ""
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "bottom")
+
+h1("Who are leading the global climate change?",
+     style = "color: #004d40; font-size: 3rem; font-weight: bold; margin-bottom: 40px;"
+  )
+ggplotly(p_bar, tooltip = "text")%>%
+  layout(
+    title = list(
+      text = "<b style='color:darkred'>Top 10 CO₂ Emitting Regions in 2020</b><br><sub>Hover over the bar to see the exact values of emissions!</sub>",
+      font = list(size = 28)
+    ),
+    margin = list(l = 20, r = 20, t = 150, b = 100),  # increased top margin for vertical centering
+    autosize = TRUE,
+    height = 600,
+
+    annotations = list(
+      list(
+        text = "Source: CO2 and Greenhouse Gas Emissions. Our World in Data.",
+        x = 0,
+        y = -0.22,
+        xref = "paper",
+        yref = "paper",
+        showarrow = FALSE,
+        xanchor = "left",
+        yanchor = "bottom",
+        font = list(size = 10, color = "gray40")
+      )
+    )
+  )
+```
+
+---
+
+```{r vulnerable, echo=FALSE, message=FALSE, warning=FALSE}
+
+vuln_ready_df <- read_csv("vulnerability_readiness_combined.csv")
+
+top_vulnerable <- vuln_ready_df %>%
+  arrange(vulnerability_score) %>%
+  slice(1:20)
+
+long_df <- top_vulnerable %>%
+  pivot_longer(
+    cols = c(vulnerability_score, readiness_score),
+    names_to = "type",
+    values_to = "score"
+  ) %>%
+  mutate(
+    country = factor(country, levels = rev(unique(top_vulnerable$country))),
+    type = recode(type,
+                  "vulnerability_score" = "Vulnerability",
+                  "readiness_score"     = "Readiness")
+  )
+
+p_compare <- ggplot(long_df, aes(
+  x = score,
+  y = country,
+  fill = type,
+  text = paste0("Country: ", country, "<br>", type, ": ", round(score, 3))
+)) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
+  scale_fill_manual(values = c("Vulnerability" = "#D55E00", "Readiness" = "#0072B2")) +
+  scale_x_continuous(expand = expansion(mult = c(0.02, 0.05))) +
+  labs(
+    title = "Climate Vulnerability vs Readiness",
+    subtitle = "Top 20 Most Vulnerable Countries: Are They Ready?",
+    x = "Score (0 = worst, 1 = best)",
+    y = NULL,
+    fill = NULL,
+    caption = "Source: ND-GAIN Index 2024"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(
+    plot.title = element_text(face = "bold", size = 16),
+    plot.subtitle = element_text(face = "italic", size = 12),
+    legend.position = "bottom",
+    axis.text.y = element_text(size = 10, hjust = 1),
+    panel.grid.minor = element_blank(),
+    plot.margin = margin(10, 10, 10, 10)
+  )
+
+h1("Top 20 Most Vulnerable Countries to Climate Change: Are They Ready?",
+   style = "color: #004d40; font-size: 2.8rem; font-weight: bold; margin-bottom: 30px; text-align: center;"
+)
+
+ggplotly(p_compare, tooltip = "text") %>%
+  layout(
+    title = list(
+      text = "<b style='color:darkred; font-size:18px'>Climate Vulnerability vs Readiness</b><br>
+              <span style='font-size:12px'>Hover over the bars to find the exact score! Score: 0 - 1.</span><span style='font-size:11px'>Low = More Vulnerable / Less Ready, High = More Ready</span>",
+      font = list(size = 18),
+      y = 0.95
+    ),
+    margin = list(l = 120, r = 30, t = 100, b = 80),
+    autosize = TRUE,
+    height = 600,
+    xaxis = list(
+      title = list(text = "Score (0 = worst, 1 = best)", font = list(size = 12)),
+      tickfont = list(size = 10)
+    ),
+    yaxis = list(
+      title = "",
+      tickfont = list(size = 10),
+      automargin = TRUE
+    ),
+    legend = list(
+      orientation = "h",
+      x = 0.5,
+      xanchor = "center",
+      y = -0.10,
+      font = list(size = 11)
+    ),
+    annotations = list(
+      list(
+        text = "Source: University of Notre Dame. Notre Dame Global Adaptation Initiative.",
+        x = 0,
+        y = -0.20,
+        xref = "paper",
+        yref = "paper",
+        showarrow = FALSE,
+        xanchor = "left",
+        yanchor = "bottom",
+        font = list(size = 9, color = "gray50")
+      )
+    )
+  )
+
+```
+
+---
+
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+library(htmltools)
+
+slide <- div(
+  style = "padding: 40px 60px; font-family: Arial, sans-serif; background-color: #fffef6; text-align: center;",
+
+ 
+  h2(
+    "Why do these countries suffer more than the world's largest emitters?",
+    style = "color: #004d40; font-size: 2.2rem; font-weight: bold; margin-bottom: 20px;"
+  ),
+
+  div(
+    '"They contribute the least to climate change, but they suffer the most"',
+    style = "color: #1a4bb5; font-weight: bold; font-size: 1.4rem; margin-bottom: 30px;"
+  ),
+
+  img(
+    src = "Slide6_2.jpg",  
+    style = "width: 500px; max-width: 90%; border-radius: 20px; margin-bottom: 40px;"
+  ),
+
+  div(
+    '“Is this just a coincidence? Or is it something deeper?”',
+    style = "font-style: italic; font-size: 1.2rem; color: black; margin-bottom: 40px;"
+  ),
+
+  div(
+    "Let’s compare the economic strength of some high and low emitters!",
+    style = "font-size: 1.3rem; color: red; font-weight: bold;"
+  )
+)
+
+browsable(slide)
+
+```
+
+---
+
+```{r GDP, echo=FALSE, message=FALSE, warning=FALSE}
+
+gdp_df <- read_csv("gdp_per_capita.csv")
+
+
+
+gdp_df <- gdp_df %>%
+  rename(
+    country = Entity,
+    gdp_pc = `GDP per capita, PPP (constant 2021 international $)`
+  )
+
+comparison_countries <- c("Liberia", "Malta", "Ethiopia", "United States", "China", "India")
+
+gdp_compare <- gdp_df %>%
+  filter(Year == 2020, country %in% comparison_countries) %>%
+  mutate(
+    category = case_when(
+      country %in% c("United States", "China", "India") ~ "High Emitters",
+      TRUE ~ "Low Emitters but Highly Impacted"
+    )
+  )
+h1("Economic Strength Among High and Low CO2 Emitters",
+   style = "color: #004d40; font-size: 3rem; font-weight: bold; margin-bottom: 30px; text-align: center;"
+)
+
+p_gdp <- ggplot(gdp_compare, aes(
+  x = reorder(country, gdp_pc),
+  y = gdp_pc,
+  fill = category,
+  text = paste0("Country: ", country,
+                "<br>GDP per capita: $", round(gdp_pc, 0))
+)) +
+  geom_col() +
+  scale_fill_manual(
+    values = c("High Emitters" = "#D55E00", "Low Emitters but Highly Impacted" = "#F0E442"),
+    name = "CO"
+  ) +
+  labs(
+    title = "GDP per Capita Comparison (2020)",
+    subtitle = "High-income emitters vs low-income vulnerable countries",
+    x = NULL,
+    y = "GDP per Capita (PPP, 2021 USD)",
+    caption = "Source: Our World in Data (PPP 2021)"
+  ) +
+  coord_flip() +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title = element_text(face = "bold", size = 16),
+    plot.subtitle = element_text(face = "italic", size = 12),
+    plot.caption = element_text(hjust = 1, size = 9, color = "gray40"),
+    legend.position = "bottom"
+  )
+
+ggplotly(p_gdp, tooltip = "text")%>%
+  layout(
+    title = list(
+      text = "<b style='color:darkred; font-size:18px'>GDP per Capita Comparison (2020)</b><br>
+              <span style='font-size:12px'>Hover over the each bar to check their GDP per Capita. </span>",
+      font = list(size = 18),
+      y = 0.95
+    ),
+    margin = list(l = 120, r = 30, t = 100, b = 80),
+    autosize = TRUE,
+    height = 600,
+    xaxis = list(
+      title = list(text = "Score (0 = worst, 1 = best)", font = list(size = 12)),
+      tickfont = list(size = 10)
+    ),
+    yaxis = list(
+      title = "",
+      tickfont = list(size = 10),
+      automargin = TRUE
+    ),
+    legend = list(
+      orientation = "h",
+      x = 0.5,
+      xanchor = "center",
+      y = -0.1,
+      font = list(size = 11)
+    ),
+    annotations = list(
+      list(
+        text = "Source: GDP per capita. Our World in Data.(2023)",
+        x = 0,
+        y = -0.20,
+        xref = "paper",
+        yref = "paper",
+        showarrow = FALSE,
+        xanchor = "left",
+        yanchor = "bottom",
+        font = list(size = 9, color = "gray50")
+      )
+    )
+  )
+
+```
+---
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+slide <- div(
+  style = "padding: 40px; font-family: Arial, sans-serif; text-align: center; background-color: #fffaf0;",
+
+
+  h1("GDP doesn’t tell the whole story!",
+     style = "color: #004d40; font-size: 2.8rem; font-weight: bold; margin-bottom: 20px; text-transform: none;"
+  ),
+
+  p("Vulnerable countries face greater climate risks not just because of poverty. But also because of:",
+    style = "color: black; font-size: 1.2rem; font-weight: 500; margin-bottom: 40px;"
+  ),
+
+  div(
+    style = "display: flex; justify-content: center; gap: 80px; margin-bottom: 30px; align-items: flex-start;",
+
+    div(
+      style = "width: 220px;",
+      h3("Lack of infrastructure", style = "color: black; font-weight: bold; font-size: 1.4rem; margin-bottom: 10px; text-transform: none;"),
+      img(src = "Slide8_1.jpg", alt = "Infrastructure", style = "width: 100%; height: 170px; object-fit: cover; border: 1px solid #ccc;")
+    ),
+
+    div(
+      style = "width: 220px;",
+      h3("Historical emissions", style = "color: black; font-weight: bold; font-size: 1.4rem; margin-bottom: 10px; text-transform: none;"),
+      img(src = "Slide8_2.jpg", alt = "Emissions", style = "width: 100%; height: 170px; object-fit: cover; border: 1px solid #ccc;")
+    )
+  ),
+
+  div(
+    style = "display: flex; justify-content: center; gap: 80px; margin-top: -10px;",
+
+    div(
+      style = "width: 220px;",
+      h3("Geographic exposure", style = "color: black; font-weight: bold; font-size: 1.4rem; margin-bottom: 10px; text-transform: none;"),
+      img(src = "Slide8_4.jpg", alt = "Geographic Exposure", style = "width: 100%; height: 170px; object-fit: cover; border: 1px solid #ccc;")
+    ),
+
+    div(
+      style = "width: 220px;",
+      h3("Low readiness", style = "color: black; font-weight: bold; font-size: 1.4rem; margin-bottom: 10px; text-transform: none;"),
+      img(src = "Slide8_3.jpg", alt = "Readiness", style = "width: 100%; height: 170px; object-fit: cover; border: 1px solid #ccc;")
+    )
+  )
+)
+
+browsable(slide)
+```
+---
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+slide <- div(
+  style = "padding: 40px; font-family: Arial, sans-serif; text-align: center; background-color: #fffaf0;",
+
+  h1("Climate Justice: A Call to Action!!!",
+     style = "color: #004d40; font-size: 3rem; font-weight: bold; margin-bottom: 40px;"
+  ),
+
+  div(
+    style = "color: black; display: inline-block; border: 3px solid black; padding: 20px 30px; font-size: 1.2rem; font-style: italic; margin-bottom: 60px; max-width: 700px; line-height: 1.6;",
+    HTML("“Justice demands that those most responsible for climate change help those most affected by it.”<br><br><b>— UN Secretary-General António Guterres</b>")
+  ),
+
+  div(
+    style = "display: flex; justify-content: center; gap: 60px; margin-bottom: 30px;",
+
+    div(
+      style = "background-color: #00695c; color: white; padding: 20px 25px; font-size: 1.2rem; font-weight: bold; border-radius: 3px; width: 280px;",
+      "Support loss & damage funds"
+    ),
+    div(
+      style = "background-color: #00695c; color: white; padding: 20px 25px; font-size: 1.2rem; font-weight: bold; border-radius: 3px; width: 280px;",
+      "Invest in Adaptation"
+    )
+  ),
+
+  div(
+    style = "display: flex; justify-content: center; gap: 60px; margin-bottom: 40px;",
+
+    div(
+      style = "background-color: #00695c; color: white; padding: 20px 25px; font-size: 1.2rem; font-weight: bold; border-radius: 3px; width: 280px;",
+      "Demand accountability from high emission nations"
+    ),
+    div(
+      style = "background-color: #00695c; color: white; padding: 20px 25px; font-size: 1.2rem; font-weight: bold; border-radius: 3px; width: 280px;",
+      "Honor climate finance promises"
+    )
+  ),
+
+  div(
+    HTML("<small>Sources: UNFCCC, IPCC AR6, UNDP, World Bank Climate Reports</small>"),
+    style = "font-size: 1.5rem; color: gray; margin-top: 50px;"
+  )
+)
+
+browsable(slide)
+
+```
+---
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+references <- div(
+  style = "padding: 40px; font-family: Arial, sans-serif; background-color: #fffaf0;",
+
+  h1("References",
+     style = " color: #004d40;font-size: 3rem; font-weight: bold; margin-bottom: 40px;"
+  ),
+
+  tags$ul(style = "color: black;list-style: none; padding-left: 0; font-size: 0.8rem; line-height: 1.8;",
+
+    tags$li(HTML("<b>Bhargava, R., & Bhargava, M.</b> (2023, January 13). The climate crisis disproportionately hits the poor. How can we protect them? World Economic Forum.<br><a href='https://www.weforum.org/stories/2023/01/climate-crisis-poor-davos2023/' target='_blank'>https://www.weforum.org/stories/2023/01/climate-crisis-poor-davos2023/</a>")),
+
+    tags$li(HTML("<b>Dame, M. C. W. // U. of N.</b> (n.d.). Download Data // Notre Dame Global Adaptation Initiative // University of Notre Dame.<br><a href='https://gain.nd.edu/our-work/country-index/download-data/' target='_blank'>https://gain.nd.edu/our-work/country-index/download-data/</a>")),
+
+    tags$li(HTML("<b>Home.</b> (n.d.). Global Carbon Atlas.<br><a href='https://globalcarbonatlas.org/' target='_blank'>https://globalcarbonatlas.org/</a>")),
+
+    tags$li(HTML("<b>IPCC.</b> (2022). Climate Change 2022: Impacts, Adaptation and Vulnerability. IPCC Sixth Assessment Report; IPCC.<br><a href='https://www.ipcc.ch/report/ar6/wg2/' target='_blank'>https://www.ipcc.ch/report/ar6/wg2/</a>")),
+
+    tags$li(HTML("<b>Nakat, G.</b> (2023, February 21). Climate justice and social justice: Two sides of the same coin. Greenpeace International.<br><a href='https://www.greenpeace.org/international/story/58334/climate-justice-and-social-justice-two-sides-of-the-same-coin/' target='_blank'>https://www.greenpeace.org/.../climate-justice-two-sides-of-the-same-coin/</a>")),
+
+    tags$li(HTML("<b>Our World in Data.</b> (2023). GDP per capita. Our World in Data.<br><a href='https://ourworldindata.org/grapher/gdp-per-capita-worldbank' target='_blank'>https://ourworldindata.org/grapher/gdp-per-capita-worldbank</a>")),
+
+    tags$li(HTML("<b>Ritchie, H., Rosado, P., & Roser, M.</b> (2022, December 7). Natural Disasters. Our World in Data; Global Change Data Lab.<br><a href='https://ourworldindata.org/natural-disasters' target='_blank'>https://ourworldindata.org/natural-disasters</a>")),
+
+    tags$li(HTML("<b>Ritchie, H., Rosado, P., & Roser, M.</b> (2023). CO₂ and Greenhouse Gas Emissions. Our World in Data.<br><a href='https://ourworldindata.org/co2-and-greenhouse-gas-emissions' target='_blank'>https://ourworldindata.org/co2-and-greenhouse-gas-emissions</a>")),
+
+    tags$li(HTML("<b>UNDP.</b> (2023, June 30). Climate change is a matter of justice – here’s why. UNDP Climate Promise.<br><a href='https://climatepromise.undp.org/news-and-stories/climate-change-matter-justice-heres-why' target='_blank'>https://climatepromise.undp.org/.../climate-change-matter-justice-heres-why</a>")),
+
+    tags$li(HTML("<b>UNFCCC.</b> (2014). Climate Finance in the negotiations | UNFCCC. Unfccc.int.<br><a href='https://unfccc.int/topics/climate-finance/the-big-picture/climate-finance-in-the-negotiations' target='_blank'>https://unfccc.int/.../climate-finance-in-the-negotiations</a>"))
+  )
+)
+
+browsable(references)
+
+```
